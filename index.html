@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKCMgo — SmartDash v4.2.2 (fix6 fokus: Jadual Waktu, Donut, Best/Improved)</title>
+<style>
+:root{--bg:#f7f6ff;--card:#fff;--ink:#111827;--muted:#6b7280;--line:#e8eaf5;--accent:#6c7ff6;--chip:#eef2ff}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial}
+header{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);background:#2a2369;color:#fff;position:sticky;top:0;z-index:20}
+h1{margin:0;font-size:16px}small,.sub{color:var(--muted)}
+.btn{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer} .btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.chip{padding:8px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.tabs{display:flex;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:58px;z-index:19;overflow:auto}
+.tab-btn{white-space:nowrap;background:var(--card);border:1px solid var(--line);padding:9px 12px;border-radius:12px;cursor:pointer}
+.tab-btn.active{background:var(--accent);color:#fff;border-color:transparent}
+.container{max-width:1200px;margin:10px auto;padding:0 10px}
+.view{display:none}.view.active{display:block}
+.section{margin:10px 0}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.grid{display:grid;gap:12px}.cols-2{grid-template-columns:1fr 1fr}.cols-3{grid-template-columns:1fr 1fr 1fr}.cols-4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1000px){.cols-4{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.cols-3,.cols-2{grid-template-columns:1fr}}
+.tbl-wrap{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left}tr:nth-child(even){background:#fafbff}
+th{font-size:12px;text-transform:uppercase;color:var(--muted);position:sticky;top:0;background:var(--card);z-index:1}
+.kpi{display:flex;align-items:center;gap:10px}.kpi .ic{width:44px;height:44px;border-radius:12px;background:var(--chip);display:grid;place-items:center;border:1px solid var(--line)}.kpi .v{font-size:22px;font-weight:700}
+.chart,.hbar{width:100%;height:260px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.rad{width:140px;height:140px}
+@media(max-width:768px){.frame{height:auto;overflow:visible}.tbl-wrap{max-height:none}}
+@supports(height:100dvh){@media(max-width:768px){.frame{height:calc(100dvh - 58px - 46px - 48px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px}}}
+@media print{header,.toolbar,.tabs,.no-print{display:none!important}.container{max-width:none;margin:0;padding:0}.card,.frame{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;gap:10px;align-items:center"><div style="width:28px;height:28px;border-radius:8px;background:#a78bfa;display:grid;place-items:center">🍎</div>
+    <div><h1>SKCMgo — SmartDash v4.2.2</h1><div class="sub">fix6 • Pulih: Skrol, Pentadbiran, Jadual Waktu, Donut & Best/Improved</div></div></div>
+  <div style="margin-left:auto;display:flex;gap:8px"><span class="chip" id="userBadge">Tetamu</span></div>
+</header>
+
+<div class="toolbar">
+  <button class="btn" id="btnToggleImport">Sembunyi Import</button>
+  <div id="importWrap" style="display:flex;flex-wrap:wrap;gap:8px">
+    <label class="chip">Import CSV <input type="file" id="fileInput" accept=".csv" multiple></label>
+    <input class="chip" type="text" id="urlInput" placeholder="URL CSV (Google Sheets publish / GitHub raw)" size="42">
+    <button class="btn" id="btnURL">Muat URL</button>
+    <button class="btn" id="btnSave">Simpan Cache</button>
+    <button class="btn" id="btnClear">Buang Cache</button>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <select id="tahunSel" class="chip"></select>
+    <select id="kelasSel" class="chip"></select>
+  </div>
+  <div class="sub" style="width:100%">Penapis Tahun/Kelas mempengaruhi keseluruhan paparan.</div>
+</div>
+
+<div class="tabs" id="tabs">
+  <button class="tab-btn active" data-tab="dash">Dashboard</button>
+  <button class="tab-btn" data-tab="admin">Pentadbiran</button>
+  <button class="tab-btn" data-tab="akad">Akademik</button>
+  <button class="tab-btn" data-tab="hem">HEM</button>
+  <button class="tab-btn" data-tab="koko">Kokurikulum</button>
+  <button class="tab-btn" data-tab="arkib">Arkib</button>
+  <button class="tab-btn" data-tab="penjaga">Penjaga</button>
+  <button class="tab-btn" data-tab="murid">Murid</button>
+</div>
+
+<div class="container">
+
+  <!-- LOGIN -->
+  <section id="loginScreen" class="view active">
+    <div class="card" style="max-width:460px;margin:26px auto">
+      <h3>Log Masuk SKCMgo</h3>
+      <input id="loginUser" class="chip" placeholder="Nama pengguna (admin/guru/staf/penjaga)" style="width:100%;margin-bottom:8px" value="admin">
+      <input id="loginPass" class="chip" type="password" placeholder="Kata laluan" style="width:100%" value="admin123">
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn primary" id="btnLogin">Log Masuk</button>
+        <button class="btn" id="btnLoginGuest">Masuk Tetamu</button>
+      </div>
+      <p class="sub" style="margin-top:8px">Contoh: <b>admin/admin123</b>, <b>guru/guru123</b>, <b>staf/staf123</b>, <b>penjaga/penjaga123</b></p>
+      <p id="loginError" style="display:none;color:#b00020"></p>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <section id="mainApp" class="view" style="display:none">
+
+    <!-- DASH -->
+    <div id="view-dash" class="view active">
+      <div class="frame">
+        <div class="grid cols-4 section">
+          <div class="card kpi"><div class="ic">👥</div><div><div class="sub">Jumlah Murid</div><div class="v" id="kpiTotal">0</div></div></div>
+          <div class="card kpi"><div class="ic">♂</div><div><div class="sub">Lelaki</div><div class="v" id="kpiL">0</div></div></div>
+          <div class="card kpi"><div class="ic">♀</div><div><div class="sub">Perempuan</div><div class="v" id="kpiP">0</div></div></div>
+          <div class="card kpi"><div class="ic">🗓️</div><div><div class="sub">% Purata Hadir</div><div class="v" id="kpiHadir">0%</div></div></div>
+        </div>
+
+        <div class="grid cols-2 section">
+          <div class="card">
+            <b>Donut: Bilangan Murid per Kelas</b>
+            <canvas id="kelasDonut" class="chart"></canvas>
+          </div>
+          <div class="card">
+            <b>Bar Mendatar: Bilangan Murid</b>
+            <canvas id="kelasHBar" class="hbar"></canvas>
+          </div>
+        </div>
+
+        <div class="card section">
+          <b>Best & Most Improved</b>
+          <div id="bestCards" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="view-admin" class="view">
+      <div class="frame">
+        <div class="grid cols-4 section">
+          <div class="card kpi"><div class="ic">👩‍🏫</div><div><div class="sub">Bil. Guru</div><div class="v" id="kpiGuru">0</div></div></div>
+          <div class="card kpi"><div class="ic">🧰</div><div><div class="sub">AKP</div><div class="v" id="kpiAKP">0</div></div></div>
+          <div class="card kpi"><div class="ic">🧹</div><div><div class="sub">Kebersihan</div><div class="v" id="kpiKeb">0</div></div></div>
+          <div class="card kpi"><div class="ic">🛡️</div><div><div class="sub">Pengawal</div><div class="v" id="kpiGuard">0</div></div></div>
+        </div>
+
+        <div class="card section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <b>Jadual Waktu Guru</b>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <input id="jadCariGuru" class="chip" placeholder="Cari guru…">
+              <input id="jadCariKelas" class="chip" placeholder="Cari kelas…">
+              <input id="jadCariMasa" class="chip" placeholder="Cari masa…">
+              <input id="jadCariSubjek" class="chip" placeholder="Cari subjek…">
+              <select id="jadHari" class="chip"><option value="">— Semua Hari —</option><option>Ahad</option><option>Isnin</option><option>Selasa</option><option>Rabu</option><option>Khamis</option></select>
+              <button class="btn" id="jadClear" type="button">Reset</button>
+            </div>
+          </div>
+          <div class="tbl-wrap"><table id="tblJadual"><thead><tr><th>Guru</th><th>Kelas</th><th>Masa</th><th>Subjek</th><th>Hari</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- (tab lain dikekalkan ringkas demi fokus pembaikan) -->
+  </section>
+</div>
+
+<script>
+/* ====== Storage & User ====== */
+const SKEY='skcmgo_db_v422_fix6'; let DB=[];
+const USERS=[{u:'admin',p:'admin123',role:'ADMIN'},{u:'guru',p:'guru123',role:'GURU'},{u:'staf',p:'staf123',role:'STAF'},{u:'penjaga',p:'penjaga123',role:'PENJAGA'}];
+let CURRENT=null;
+function saveDB(){try{localStorage.setItem(SKEY,JSON.stringify(DB));}catch(e){}}
+function restoreDB(){try{const raw=localStorage.getItem(SKEY); if(raw) DB=JSON.parse(raw)||[];}catch(e){DB=[]}}
+function showApp(){document.getElementById('loginScreen').style.display='none';document.getElementById('mainApp').style.display='block'}
+function showLogin(){document.getElementById('loginScreen').style.display='block';document.getElementById('mainApp').style.display='none'}
+(function(){try{const raw=localStorage.getItem('skcmgo_user'); if(raw){CURRENT=JSON.parse(raw); document.getElementById('userBadge').textContent=CURRENT.role+' • '+CURRENT.u; showApp();}}catch(e){}})();
+document.getElementById('btnLogin').onclick=()=>{const u=loginUser.value.trim(), p=loginPass.value; const ok=USERS.find(x=>x.u===u&&x.p===p); if(!ok){loginError.textContent='Nama pengguna/kata laluan salah.'; loginError.style.display='block'; return;} CURRENT={u,role:ok.role}; localStorage.setItem('skcmgo_user',JSON.stringify(CURRENT)); userBadge.textContent=CURRENT.role+' • '+CURRENT.u; showApp(); renderAll();}
+document.getElementById('btnLoginGuest').onclick=()=>{CURRENT={u:'guest',role:'GUEST'}; localStorage.setItem('skcmgo_user',JSON.stringify(CURRENT)); userBadge.textContent='GUEST • guest'; showApp(); renderAll();}
+
+/* ====== Alias lajur (termasuk jadual waktu) ====== */
+const ALIAS={
+  NAMA:['NAMA','Nama','Nama Murid','Nama Guru','Nama Staf'],
+  KELAS:['KELAS','Kelas'], TAHUN:['TAHUN','Tahun'], JANTINA:['JANTINA','Jantina','L/P'],
+  KEHADIR:['KEHADIR','% Kehadiran','Kehadiran_%'],
+  GURU_KELAS:['GURU_KELAS','Guru Kelas'],
+  /* Jadual waktu */
+  JAD_GURU:['JAD_GURU','Guru','Nama_Guru'], JAD_KELAS:['JAD_KELAS','Kelas Jadual','Kelas'],
+  JAD_MASA:['JAD_MASA','Masa'], JAD_SUBJEK:['JAD_SUBJEK','Subjek'], JAD_HARI:['JAD_HARI','Hari'],
+  /* Akademik umum */
+  BM:['BM','Bahasa Melayu'], BI:['BI','Bahasa Inggeris'], MAT:['MAT','Matematik'], SAINS:['SAINS','Sains'],
+  SEJ:['SEJ','Sejarah'], AGAMA:['AGAMA','Pendidikan Islam'], RBT:['RBT'], PJK:['PJK'], PSV:['PSV'], MUZIK:['MUZIK'],
+  AVG_TOV:['AVG_TOV','TOV','AVG_SEBELUM','Purata Sebelum','Mean1','E1','EXAM1'],
+  AVG_NOW:['AVG_NOW','TERKINI','Purata Terkini','Mean2','E2','EXAM2']
+};
+const mapKey=(()=>{const m={}; for(const[k,a]of Object.entries(ALIAS)){a.forEach(s=>m[s.toLowerCase()]=k); m[k.toLowerCase()]=k} return m})();
+function canonKey(h){if(!h) return null; const k=String(h).toLowerCase().trim(); return mapKey[k]||null}
+
+/* ====== CSV ====== */
+function parseCSV(txt){
+  txt=String(txt||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  const first=(txt.split('\n')[0]||'').trim(), cnt={c:(first.match(/,/g)||[]).length;s:(first.match(/;/g)||[]).length;t:(first.match(/\t/g)||[]).length};
+  let d=','; if(cnt.s>cnt.c&&cnt.s>=cnt.t)d=';'; else if(cnt.t>cnt.c&&cnt.t>=cnt.s)d='\t';
+  const rows=[]; let cur='',row=[],q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i],n=txt[i+1]; if(q){if(c=='"'&&n=='"'){cur+='"';i++;}else if(c=='"'){q=false;}else cur+=c;}
+  else{if(c=='"')q=true; else if(c===d){row.push(cur);cur='';} else if(c=='\n'){row.push(cur);rows.push(row);row=[];cur='';} else cur+=c;}}
+  if(cur.length||row.length){row.push(cur);rows.push(row)}
+  const clean=rows.filter(r=>r.some(x=>String(x).trim()!=='')).map(r=>r.map(x=>String(x).trim()));
+  if(!clean.length) return {header:[],data:[]};
+  const header=clean[0], data=clean.slice(1).map(r=>Object.fromEntries(header.map((h,i)=>[h,r[i]??''])));
+  return {header,data}
+}
+function canonicalize(records){return records.map(row=>{const o={}; Object.keys(row).forEach(k=>{const kk=canonKey(k); if(!kk)return; o[kk]=row[k];}); return o})}
+
+/* ====== Util & Filters ====== */
+const SUBJECTS=['BM','BI','MAT','SAINS','SEJ','AGAMA','RBT','PJK','PSV','MUZIK'];
+function pct(v){if(typeof v==='number')return v; const s=(v||'').toString().replace('%',''); const n=parseFloat(s); return isNaN(n)?0:n}
+function avg(a){const n=a.map(x=>+x).filter(v=>!isNaN(v)); return n.length?n.reduce((p,c)=>p+c,0)/n.length:0}
+function distinct(a){return [...new Set(a.filter(Boolean))]}
+function isStudent(r){const role=(r.ROLE||r.JAWATAN||'').toLowerCase(); if(/guru|akp|staf|pekerja|pengawal|cleaner|security/.test(role))return false; return !!((r.NAMA||'')&&(r.KELAS||r.TAHUN||r.JANTINA))}
+let Filt={tahun:'',kelas:''};
+function hydrateFilters(){const years=[...new Set(DB.map(x=>x.TAHUN).filter(Boolean))].sort(); const kelas=[...new Set(DB.map(x=>x.KELAS).filter(Boolean))].sort();
+  tahunSel.innerHTML=`<option value="">— Semua Tahun —</option>`+years.map(y=>`<option>${y}</option>`).join('');
+  kelasSel.innerHTML=`<option value="">— Semua Kelas —</option>`+kelas.map(k=>`<option>${k}</option>`).join('');
+  tahunSel.onchange=kelasSel.onchange=()=>{Filt.tahun=tahunSel.value; Filt.kelas=kelasSel.value; renderAll();}
+}
+function applyFilter(rows){return rows.filter(r=>{const th=(r.TAHUN||'')+''; const kl=(r.KELAS||'')+''; return(!Filt.tahun||th===Filt.tahun)&&(!Filt.kelas||kl===Filt.kelas)})}
+
+/* ====== Simple charts ====== */
+const JCOL=['#5B8DEF','#7A5AF8','#F59E0B','#10B981','#F43F5E','#22D3EE','#A78BFA','#34D399','#F97316','#60A5FA'];
+function drawHBar(canvasId,labels,values){const c=document.getElementById(canvasId); if(!c)return; requestAnimationFrame(()=>{const ctx=c.getContext('2d'); const W=c.width=c.clientWidth||420,H=c.height=c.clientHeight||260; ctx.clearRect(0,0,W,H); const padL=90,pad=24,rowH=(H-2*pad)/Math.max(labels.length,1),max=Math.max(10,...values); ctx.strokeStyle='#e7e9f5'; ctx.strokeRect(padL,pad,W-pad-padL,H-2*pad); labels.forEach((lb,i)=>{const v=+values[i]||0; const y=pad+i*rowH+rowH*.2,h=rowH*.6,w=(W-pad-padL-2)*v/Math.max(max,1); ctx.fillStyle=JCOL[i%JCOL.length]; ctx.fillRect(padL+1,y,w,h); ctx.fillStyle='#111'; ctx.font='12px system-ui'; ctx.textBaseline='middle'; ctx.fillText(lb,8,y+h/2); ctx.textAlign='right'; ctx.fillText(v,W-10,y+h/2); ctx.textAlign='left';});})}
+function drawDonut(canvasId,labels,values){const c=document.getElementById(canvasId); if(!c)return; requestAnimationFrame(()=>{const ctx=c.getContext('2d'); const W=c.width=c.clientWidth||320,H=c.height=c.clientHeight||240; const cx=W/2,cy=H/2,r=Math.min(W,H)*.35; ctx.clearRect(0,0,W,H); const sum=Math.max(1,values.reduce((p,c)=>p+(+c||0),0)); let ang=-Math.PI/2; values.forEach((v,i)=>{const a=(+v||0)/sum*2*Math.PI; ctx.beginPath(); ctx.fillStyle=JCOL[i%JCOL.length]; ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,ang,ang+a); ctx.closePath(); ctx.fill(); ang+=a;}); ctx.fillStyle='#111'; ctx.font='12px system-ui'; const legendX = Math.min(W-10, cx+r+20); labels.forEach((lb,i)=>{ctx.fillStyle=JCOL[i%JCOL.length]; ctx.fillRect(legendX-14,14+i*16,10,10); ctx.fillStyle='#111'; ctx.fillText(`${lb} (${values[i]||0})`, legendX, 22+i*16);});})}
+
+/* ====== Renderers (focus pembaikan) ====== */
+function renderDash(){
+  const rows=applyFilter(DB).filter(isStudent);
+  const sex=x=>(x||'').toString().toUpperCase().trim();
+  const L=rows.filter(r=>sex(r.JANTINA)==='L').length, P=rows.filter(r=>sex(r.JANTINA)==='P').length;
+  document.getElementById('kpiTotal').textContent=rows.length; kpiL.textContent=L; kpiP.textContent=P; kpiHadir.textContent=(avg(rows.map(r=>pct(r.KEHADIR)))||0).toFixed(0)+'%';
+
+  const grp={}; rows.forEach(r=>{const k=r.KELAS||'-'; (grp[k]=grp[k]||[]).push(r)});
+  const list=Object.entries(grp).map(([k,a])=>({kelas:k,J:a.length})).filter(x=>x.kelas&&x.kelas!=='-').sort((a,b)=>a.kelas.localeCompare(b.kelas));
+  const labels=list.map(x=>x.kelas), values=list.map(x=>x.J);
+  drawDonut('kelasDonut',labels,values);           // << dipulihkan
+  drawHBar('kelasHBar',labels,values);
+
+  // Best & Most Improved (heuristik am)
+  const meanScore = r => {
+    const vals=SUBJECTS.map(k=> r[k]!=null && String(r[k]).trim()!=='' ? +r[k] : NaN).filter(v=>!isNaN(v));
+    if(!vals.length) return null; return Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  };
+  const best=[...rows.map(r=>({nama:r.NAMA||'-',kelas:r.KELAS||'-',avg:meanScore(r)||0}))].filter(x=>x.avg!=null).sort((a,b)=>b.avg-a.avg).slice(0,10);
+  const toNum=v=>{const n=parseFloat((v||'').toString().replace('%','')); return isNaN(n)?null:n}
+  const improved=rows.map(r=>{
+    const prev=toNum(r.AVG_TOV), now=toNum(r.AVG_NOW)??meanScore(r);
+    const d=(now!=null&&prev!=null)?(now-prev):null;
+    return {nama:r.NAMA||'-',kelas:r.KELAS||'-',delta:d??-999,now:now??'-',prev:prev??'-'}
+  }).filter(x=>x.delta!==-999).sort((a,b)=> (b.delta)-(a.delta)).slice(0,10);
+
+  const box=(title,rows,cols)=>`<div class="card"><b>${title}</b><div class="tbl-wrap"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${Object.values(r).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  bestCards.innerHTML = box('Top 10 Average', best.map(x=>({Nama:x.nama,Kelas:x.kelas,'Avg (%)':x.avg})), ['Nama','Kelas','Avg (%)'])
+                    + box('Most Improved (TOV→Terkini)', improved.map(x=>({Nama:x.nama,Kelas:x.kelas,'Δ Avg':Math.round(x.delta),TOV:x.prev,'Now':x.now})), ['Nama','Kelas','Δ Avg','TOV','Now']);
+}
+
+function renderAdmin(){
+  // KPI ringkas (berdasarkan teks peranan)
+  const text=r=>((r.ROLE||'')+' '+(r.JAWATAN||'')).toLowerCase();
+  const staf=DB.filter(r=>/guru|cikgu|pendidik/.test(text(r)));
+  const akp =DB.filter(r=>/akp|kerani|pembantu|pentadbiran|assistant|clerk/.test(text(r)));
+  const keb =DB.filter(r=>/kebersihan|cleaner|pembersih/.test(text(r)));
+  const guard=DB.filter(r=>/pengawal|security|guard/.test(text(r)));
+  kpiGuru.textContent=staf.length; kpiAKP.textContent=akp.length; kpiKeb.textContent=keb.length; kpiGuard.textContent=guard.length;
+
+  // >>> JADUAL WAKTU (dibetulkan & dihidupkan)
+  const all=DB.filter(r=> r.JAD_GURU||r.JAD_KELAS||r.JAD_MASA||r.JAD_SUBJEK||r.JAD_HARI);
+  function repaint(){
+    const qG=(jadCariGuru.value||'').toLowerCase(), qK=(jadCariKelas.value||'').toLowerCase(), qM=(jadCariMasa.value||'').toLowerCase(), qS=(jadCariSubjek.value||'').toLowerCase();
+    const h=(jadHari.value||'').toLowerCase();
+    const rows=all.filter(r=>{
+      const okG=!qG || (r.JAD_GURU||'').toLowerCase().includes(qG);
+      const okK=!qK || (r.JAD_KELAS||'').toLowerCase().includes(qK);
+      const okM=!qM || (r.JAD_MASA||'').toLowerCase().includes(qM);
+      const okS=!qS || (r.JAD_SUBJEK||'').toLowerCase().includes(qS);
+      const okH=!h  || (r.JAD_HARI||'').toLowerCase().includes(h);
+      return okG&&okK&&okM&&okS&&okH;
+    }).sort((a,b)=> (a.JAD_GURU||'').localeCompare(b.JAD_GURU||'') || (a.JAD_HARI||'').localeCompare(b.JAD_HARI||'') || (a.JAD_MASA||'').localeCompare(b.JAD_MASA||''));
+    const tb=document.querySelector('#tblJadual tbody'); tb.innerHTML='';
+    if(!rows.length){ const tr=document.createElement('tr'); tr.innerHTML=`<td colspan="5" style="color:#888">Tiada rekod jadual ditemui.</td>`; tb.appendChild(tr); return; }
+    rows.forEach(r=>{const tr=document.createElement('tr'); tr.innerHTML=`<td>${r.JAD_GURU||'-'}</td><td>${r.JAD_KELAS||'-'}</td><td>${r.JAD_MASA||'-'}</td><td>${r.JAD_SUBJEK||'-'}</td><td>${r.JAD_HARI||'-'}</td>`; tb.appendChild(tr);});
+  }
+  jadClear.onclick=()=>{jadCariGuru.value=jadCariKelas.value=jadCariMasa.value=jadCariSubjek.value=''; jadHari.value=''; repaint()};
+  jadCariGuru.oninput=jadCariKelas.oninput=jadCariMasa.oninput=jadCariSubjek.oninput=jadHari.onchange=repaint;
+  repaint();
+}
+
+/* ====== Wiring umum ====== */
+function renderAll(){try{renderDash(); renderAdmin();}catch(e){console.error(e)}}
+restoreDB(); hydrateFilters(); renderAll();
+
+/* ====== Import UI ====== */
+btnToggleImport.onclick=()=>{const el=importWrap; const hide=el.style.display==='none'; el.style.display=hide?'flex':'none'; btnToggleImport.textContent=hide?'Sembunyi Import':'Tunjuk Import'}
+fileInput.addEventListener('change',async e=>{const files=[...e.target.files||[]]; if(!files.length) return; for(const f of files){const txt=await f.text(); const {data}=parseCSV(txt); DB=DB.concat(canonicalize(data));} saveDB(); hydrateFilters(); renderAll(); e.target.value=''})
+btnURL.onclick=async()=>{const u=urlInput.value.trim(); if(!u) return alert('Masukkan URL CSV.'); try{const res=await fetch(u,{cache:'no-store'}); if(!res.ok) throw 0; const txt=await res.text(); const {data}=parseCSV(txt); DB=DB.concat(canonicalize(data)); saveDB(); hydrateFilters(); renderAll();}catch{alert('Gagal muat URL CSV (guna Google Sheets publish to CSV / GitHub raw).')}}
+btnSave.onclick=()=>saveDB();
+btnClear.onclick=()=>{if(!confirm('Buang semua data cache?')) return; localStorage.removeItem(SKEY); DB=[]; hydrateFilters(); renderAll()}
+
+/* ====== Tabs ====== */
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab-btn'); if(!b) return; document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); ['dash','admin','akad','hem','koko','arkib','penjaga','murid'].forEach(id=>{const el=document.querySelector('#view-'+id); if(el) el.classList.remove('active')}); const v=document.querySelector('#view-'+b.dataset.tab); if(v) v.classList.add('active')});
+</script>
+</body>
+</html>
